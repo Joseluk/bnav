@@ -1,0 +1,22 @@
+namespace demo.route
+
+/// The ray hits the slab. The route can go around it.
+pub fn main() fails { bnav.BuildError, bnav.QueryError, std.NotFound, std.sys.IoError } {
+    let mesh = bnav.NavMesh.build(demo.level(), demo.config())?
+    let start = bnav.Pos.new(2.0, 0.0, 6.0)
+    let goal = bnav.Pos.new(14.0, 0.0, 6.0)
+    let half = bnav.Pos.new(0.6, 1.0, 0.6)
+    let filter = bnav.QueryFilter {}
+    let a = mesh.nearest(start, half, filter).get()?
+    let ray = mesh.raycast(a, goal, filter)?
+    let route = mesh.route(start, goal, half, filter)?
+    provide { std.sys.Host } {
+        std.sys.Stdio.write_out("${mesh.poly_count()} polygons, ray hit = ${ray.hit}\n")?
+        let status = if route.corridor.complete { "complete" } else { "partial" }
+        std.sys.Stdio.write_out("$status route through ${route.corridor.polys.len()} polygons\n")?
+        for corner in route.corners {
+            let p = corner.pos
+            std.sys.Stdio.write_out("${corner.kind} (${p.x}, ${p.y}, ${p.z})\n")?
+        }
+    }
+}

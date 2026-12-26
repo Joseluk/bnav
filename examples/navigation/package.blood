@@ -1,0 +1,8 @@
+/// Headless examples of the public bnav API.
+Package {
+    name: "demo"
+    src: "."
+    entry: "demo.route.main"
+    deps: [Dep { name: "bnav" }]
+    caps: [.Stdio]
+}

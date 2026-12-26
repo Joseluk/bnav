@@ -1,0 +1,31 @@
+namespace demo.tiles
+
+pub fn main() fails { bnav.TileError, bnav.BuildError, bnav.QueryError, std.NotFound, std.sys.IoError } {
+    let mesh = bnav.NavMesh.tiled(bnav.Pos {}, 8.0, 12.0)?
+    let triangles = demo.level()
+    // Both builds see the same geometry. For a large scene, select triangles
+    // overlapping config.bounds, which already includes the extra border.
+    for x in 0i32..2 {
+        let coord = bnav.TileCoord { x }
+        let config = mesh.tile_config(coord, 0.0, 4.0, demo.config())?
+        let tile = bnav.Tile.build(triangles, config)?
+        mesh.add_tile(coord, move tile)?
+    }
+    let a = bnav.Pos.new(2.0, 0.0, 6.0)
+    let b = bnav.Pos.new(14.0, 0.0, 6.0)
+    let half = bnav.Pos.new(0.6, 1.0, 0.6)
+    let filter = bnav.QueryFilter {}
+    let old = mesh.nearest(b, half, filter).get()?
+    let path = mesh.route(a, b, half, filter)?
+    let east = bnav.TileCoord { x: 1 }
+    let tile = mesh.remove_tile(east).get()?
+    let missing = mesh.nearest(b, half, filter).is_none()
+    mesh.add_tile(east, move tile)?
+    let again = mesh.route(a, b, half, filter)?
+    provide { std.sys.Host } {
+        std.sys.Stdio.write_out("Across the seam = ${path.corridor.complete}\n")?
+        std.sys.Stdio.write_out("Destination missing after unload = $missing\n")?
+        std.sys.Stdio.write_out("Old reference valid after reload = ${mesh.is_valid(old.poly)}\n")?
+        std.sys.Stdio.write_out("Route restored = ${again.corridor.complete}\n")?
+    }
+}

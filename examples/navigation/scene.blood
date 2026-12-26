@@ -1,0 +1,21 @@
+namespace demo
+
+/// An upward-facing floor and an unwalkable slab above part of it.
+pub fn level() -> Vec<bnav.Triangle> {
+    let a = bnav.Pos.new(0.0, 0.0, 0.0)
+    let b = bnav.Pos.new(0.0, 0.0, 12.0)
+    let c = bnav.Pos.new(16.0, 0.0, 12.0)
+    let d = bnav.Pos.new(16.0, 0.0, 0.0)
+    let p = bnav.Pos.new(6.0, 1.0, 2.0)
+    let q = bnav.Pos.new(6.0, 1.0, 8.0)
+    let r = bnav.Pos.new(10.0, 1.0, 8.0)
+    let s = bnav.Pos.new(10.0, 1.0, 2.0)
+    [
+        bnav.Triangle.new(a, b, c),
+        bnav.Triangle.new(a, c, d),
+        bnav.Triangle { a: p, b: q, c: r, area: 0 },
+        bnav.Triangle { a: p, b: r, c: s, area: 0 }
+    ]
+}
+
+pub fn config() -> bnav.BuildConfig { bnav.BuildConfig { cell_height: 0.25, walkable_height: 6 } }
