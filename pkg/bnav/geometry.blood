@@ -52,3 +52,16 @@ pub struct Triangle {
 }
 
 pub fn Triangle.new(a: Pos, b: Pos, c: Pos) -> Triangle { Triangle { a, b, c } }
+
+priv fn valid_pos(p: Pos) -> bool {
+    p.is_finite() && p.x.abs() <= 1e8 && p.y.abs() <= 1e8 && p.z.abs() <= 1e8
+}
+
+priv fn include_point(mut box: Bounds, p: Pos) {
+    box.min.x = box.min.x.min(p.x)
+    box.min.y = box.min.y.min(p.y)
+    box.min.z = box.min.z.min(p.z)
+    box.max.x = box.max.x.max(p.x)
+    box.max.y = box.max.y.max(p.y)
+    box.max.z = box.max.z.max(p.z)
+}

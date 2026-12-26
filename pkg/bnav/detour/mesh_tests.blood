@@ -46,6 +46,9 @@ test "a tile exposes indexed world vertices, areas, flags and regions" {
     let vertices = tile.poly_vertices(0).get()?
     assert vertices.len() == 4 && vertices[1] == 3
     assert tile.poly_vertices(3).is_none()
+    assert tile.poly_neighbors(3).is_none()
+    let edges = tile.poly_neighbors(0).get()?
+    assert edges[0] == 0 && edges[1] == 3 && edges[2] == 2 && edges[3] == 0
     assert tile.bounds().max.x == 2.0
     assert mesh.poly_count() == 3 && mesh.tile_count() == 1
     assert mesh.poly_ref(coord, 3).is_none()

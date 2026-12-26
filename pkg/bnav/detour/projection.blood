@@ -38,10 +38,6 @@ pub struct NavPoint {
     pub pos: Pos
 }
 
-priv fn valid_pos(p: Pos) -> bool {
-    p.is_finite() && p.x.abs() <= 1e8 && p.y.abs() <= 1e8 && p.z.abs() <= 1e8
-}
-
 priv fn valid_extents(extents: Pos) -> bool {
     valid_pos(extents) && extents.x >= 0.0 && extents.y >= 0.0 && extents.z >= 0.0
 }

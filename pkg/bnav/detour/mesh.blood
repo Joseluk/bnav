@@ -65,6 +65,14 @@ pub fn Tile.poly_vertices(tile: Tile, index: u64) -> Option<[u16]> from { tile }
     .Some(tile.polys[index].verts[0..n])
 }
 
+/// Detour's edge codes parallel the vertex indices. Zero marks a wall, a positive
+/// number is the local polygon index plus one, and bit 15 marks a tile portal.
+pub fn Tile.poly_neighbors(tile: Tile, index: u64) -> Option<[u16]> from { tile } {
+    if index >= tile.polys.len() { return .None }
+    let n = tile.polys[index].count
+    .Some(tile.polys[index].neighbors[0..n])
+}
+
 /// Area id, region id and flags of a ground polygon.
 @derive(Copy, Eq, Show)
 pub struct PolyInfo {
@@ -145,15 +153,6 @@ priv fn ground_poly(mesh: NavMesh, id: PolyRef) -> view GroundPoly from { mesh }
     let slot = id.tile.to_u64()
     let index = id.index()
     mesh.tiles[slot].data.polys[index]
-}
-
-priv fn include_point(mut box: Bounds, p: Pos) {
-    box.min.x = box.min.x.min(p.x)
-    box.min.y = box.min.y.min(p.y)
-    box.min.z = box.min.z.min(p.z)
-    box.max.x = box.max.x.max(p.x)
-    box.max.y = box.max.y.max(p.y)
-    box.max.z = box.max.z.max(p.z)
 }
 
 priv fn make_tile(src: PolyMesh, bounds: Bounds, config: BuildConfig) -> Tile fails { BuildError } {
