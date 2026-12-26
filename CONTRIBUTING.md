@@ -1,7 +1,7 @@
 # Contributing to bnav
 
-bnav is in planning, so what helps most now is an issue: what your game needs, what the plan in the
-[README](README.md#status) leaves out, or what will not work. For a large change, please open one first.
+For a bug, include the smallest synthetic triangles, build settings and query that reproduce it.
+For a large change, please open an issue first. See the [current scope](README.md#status).
 
 ## Build and test
 
@@ -10,6 +10,7 @@ You need [Blood 0.0.23](https://github.com/anomalyco/blood#get-started) or later
 ```sh
 blood test --release      # while you work
 blood check && blood lint # before you commit
+python tools/compare.py   # compare against the pinned C++ implementation
 ```
 
 On Linux, Blood links with Clang 16 or later: `sudo apt install clang lld` on Debian and Ubuntu. On Windows it needs
@@ -17,9 +18,13 @@ Clang and the Visual Studio Build Tools, as [its guide](https://github.com/anoma
 
 ## Follow Recast
 
-bnav should give the same meshes and paths as [Recast Navigation](https://github.com/recastnavigation/recastnavigation).
-Keep its arithmetic, its constants and the order of its loops. Its license asks that changed versions say so: a file
-that has ported code names the file it comes from at the top.
+Use [Recast Navigation](https://github.com/recastnavigation/recastnavigation) as the reference for
+geometry, traversal and queries. Keep its arithmetic, constants and tie-sensitive loop order. Use
+Blood ownership, slices and errors for the public contracts. Keep host access in example and test
+programs. A file with ported code names its source at the top and identifies it as modified.
+
+The [comparison notes](docs/navigation.md#reference-checks) describe the fixtures and differences.
+Keep strict comparisons reproducible. Add regression tests for intentional differences.
 
 ## The pictures
 
