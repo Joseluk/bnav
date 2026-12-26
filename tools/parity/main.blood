@@ -1,0 +1,154 @@
+// Synthetic scene driver paired with reference.cpp. Only this executable performs I/O.
+namespace parity
+
+priv struct Input {
+    tokens: Vec<str>
+    i: u64 = 0
+}
+
+priv fn Input.count(mut data: Input) -> u64 fails { std.NotFound, std.Malformed, std.Overflow } {
+    let n = std.num.parse_u64(data.tokens.get(data.i)?)?
+    data.i += 1
+    n
+}
+
+priv fn Input.number(mut data: Input) -> f32 fails { std.NotFound, std.Malformed } {
+    let f = std.num.parse_f64(data.tokens.get(data.i)?)?
+    data.i += 1
+    f.to_f32()
+}
+
+priv fn Input.point(mut data: Input) -> bnav.Pos fails { std.NotFound, std.Malformed } {
+    let x = data.number()?
+    let y = data.number()?
+    let z = data.number()?
+    bnav.Pos.new(x, y, z)
+}
+
+priv fn Input.config(mut data: Input) -> bnav.BuildConfig fails { std.NotFound, std.Malformed, std.Overflow } {
+    let min = data.point()?
+    let max = data.point()?
+    let cell_size = data.number()?
+    let cell_height = data.number()?
+    let walkable_slope_angle = data.number()?
+    let walkable_height = data.count()?.to_i32()
+    let walkable_climb = data.count()?.to_i32()
+    let walkable_radius = data.count()?.to_i32()
+    let filter_low_obstacles = data.count()? != 0
+    let filter_ledges = data.count()? != 0
+    let filter_low_height = data.count()? != 0
+    let partition: bnav.Partition = if data.count()? != 0 { .Monotone } else { .Watershed }
+    let min_region_area = data.count()?.to_i32()
+    let merge_region_area = data.count()?.to_i32()
+    let max_edge_len = data.count()?.to_i32()
+    let max_simplification_error = data.number()?
+    let max_verts_per_poly = data.count()?
+    let border_size = data.count()?.to_i32()
+    bnav.BuildConfig {
+        bounds: .Some(bnav.Bounds { min, max }), cell_size, cell_height, walkable_slope_angle,
+        walkable_height, walkable_climb, walkable_radius, filter_low_obstacles, filter_ledges,
+        filter_low_height, partition, min_region_area, merge_region_area, max_edge_len,
+        max_simplification_error, max_verts_per_poly, border_size
+    }
+}
+
+priv fn write_point(mut out: str, p: bnav.Pos) {
+    out.push(" @${p.x.to_bits()} @${p.y.to_bits()} @${p.z.to_bits()}")
+}
+
+priv fn write_mesh(mut out: str, tile: bnav.Tile) fails { std.NotFound } {
+    out.push("mesh ${tile.vertices().len()} ${tile.poly_count()}\n")
+    for p in tile.vertices() {
+        out.push("v")
+        write_point(mut out, p)
+        out.push("\n")
+    }
+    for i in 0..tile.poly_count() {
+        let info = tile.poly_info(i).get()?
+        let vs = tile.poly_vertices(i).get()?
+        let ns = tile.poly_neighbors(i).get()?
+        out.push("p ${info.region_id} ${info.area} ${info.flags} ${vs.len()}")
+        for j in 0..vs.len() { out.push(" ${vs[j]} ${ns[j]}") }
+        out.push("\n")
+    }
+}
+
+priv fn write_nearest(mut out: str, label: str, p: Option<bnav.NavPoint>) {
+    if p is .Some(hit) {
+        out.push("$label ${hit.poly.index()}")
+        write_point(mut out, hit.pos)
+        out.push("\n")
+    } else {
+        out.push("$label -1\n")
+    }
+}
+
+priv fn write_path(mut out: str, path: [bnav.PolyRef]) {
+    out.push(" ${path.len()}")
+    for id in path { out.push(" ${id.index()}") }
+    out.push("\n")
+}
+
+priv fn flag(x: bool) -> u64 { if x { 1 } else { 0 } }
+
+priv fn run_query(mut data: Input, mesh: bnav.NavMesh, mut out: str)
+        fails { std.NotFound, std.Malformed, std.Overflow, bnav.QueryError } {
+    let a = data.point()?
+    let b = data.point()?
+    let half = data.point()?
+    let area = data.count()?
+    let cost = data.number()?
+    let filter = bnav.QueryFilter {}
+    if area >= 64 { fail .InvalidFilter }
+    filter.area_costs[area] = cost
+    let start = mesh.nearest(a, half, filter)
+    let end = mesh.nearest(b, half, filter)
+    write_nearest(mut out, "start", start)
+    write_nearest(mut out, "end", end)
+    let .Some(s) = start else { return }
+    let .Some(e) = end else { return }
+    let q = bnav.Query.new(8192)?
+    let route = q.route(mesh, a, b, half, filter)?
+    out.push("path ${flag(route.corridor.complete)} ${flag(route.corridor.out_of_nodes)}")
+    write_path(mut out, route.corridor.polys)
+    out.push("corners ${route.corners.len()}\n")
+    for k in route.corners {
+        let kind: u64 = match k.kind { .Start => 1, .Turn => 0, .End => 2 }
+        let id: i64 = match k.poly { .Some(p) => p.index().to_i64(), .None => -1 }
+        out.push("k $kind $id")
+        write_point(mut out, k.pos)
+        out.push("\n")
+    }
+    let hit = mesh.raycast(s, e.pos, filter)?
+    out.push("ray ${flag(hit.hit)} @${hit.t.to_bits()}")
+    write_point(mut out, hit.normal)
+    out.push(" @${hit.cost.to_bits()}")
+    write_path(mut out, hit.polys)
+}
+
+pub fn main() fails { std.sys.IoError, std.NotFound, std.Malformed, std.Overflow, bnav.BuildError, bnav.QueryError } {
+    provide { std.sys.Host } {
+        let text = std.sys.Stdio.read_all_bytes(16777216)?.to_str()?
+        let data = Input { tokens: text.trim().split(" ") }
+        let count = data.count()?
+        for i in 0..count {
+            let config = data.config()?
+            let triangles: Vec<bnav.Triangle> = []
+            let n = data.count()?
+            for _ in 0..n {
+                let area = data.count()?.to_u8()
+                let a = data.point()?
+                let b = data.point()?
+                let c = data.point()?
+                triangles.push(bnav.Triangle { a, b, c, area })
+            }
+            let tile = bnav.Tile.build(triangles, config)?
+            let out = "case $i\n"
+            write_mesh(mut out, tile)?
+            let mesh = bnav.NavMesh.from_tile(move tile)
+            let queries = data.count()?
+            for _ in 0..queries { run_query(mut data, mesh, mut out)? }
+            std.sys.Stdio.write_out(out)?
+        }
+    }
+}

@@ -1,0 +1,18 @@
+cmake_minimum_required(VERSION 3.15)
+project(bnav_parity LANGUAGES CXX)
+
+# Compile the original sources as a test executable. The Blood library never links them.
+file(TO_CMAKE_PATH "${RECAST_DIR}" RECAST_DIR)
+if(NOT EXISTS "${RECAST_DIR}/Recast/Include/Recast.h")
+    message(FATAL_ERROR "Pass the pinned source directory in RECAST_DIR")
+endif()
+file(GLOB recast_sources CONFIGURE_DEPENDS "${RECAST_DIR}/Recast/Source/*.cpp")
+file(GLOB detour_sources CONFIGURE_DEPENDS "${RECAST_DIR}/Detour/Source/*.cpp")
+add_executable(reference reference.cpp ${recast_sources} ${detour_sources})
+target_include_directories(reference PRIVATE "${RECAST_DIR}/Recast/Include" "${RECAST_DIR}/Detour/Include")
+target_compile_features(reference PRIVATE cxx_std_17)
+if(MSVC)
+    target_compile_options(reference PRIVATE /fp:precise)
+else()
+    target_compile_options(reference PRIVATE -ffp-contract=off)
+endif()

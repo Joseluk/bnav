@@ -1,0 +1,8 @@
+/// A test-only executable. Geometry enters through stdin and the comparison records leave through stdout.
+Package {
+    name: "parity"
+    src: "."
+    entry: "parity.main"
+    deps: [Dep { name: "bnav" }]
+    caps: [.Stdio]
+}
