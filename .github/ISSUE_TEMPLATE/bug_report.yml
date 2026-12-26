@@ -1,0 +1,23 @@
+name: Bug report
+description: Something bnav does wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Include the smallest program that shows it, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: original
+    attributes:
+      label: What does Recast Navigation do?
+      description: If you tried the same thing there, paste the result.
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      description: The bnav commit, `blood --version`, and your operating system.
+    validations:
+      required: true
