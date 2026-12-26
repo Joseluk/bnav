@@ -1,7 +1,7 @@
 # Third-party notices
 
-bnav follows the project below, and will have code and tests that come from it. Its license is here from the start, so that
-nothing is ported without it.
+bnav contains modified ports of Recast Navigation sources. Each port names its upstream files.
+The reference for code and tests is [revision 9f4ce64](https://github.com/recastnavigation/recastnavigation/tree/9f4ce64458dfae86e1239c525ddc219c4e9e06f1).
 
 ## Recast Navigation
 
